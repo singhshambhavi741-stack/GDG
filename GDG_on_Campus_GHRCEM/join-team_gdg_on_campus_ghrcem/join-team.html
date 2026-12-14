@@ -1,0 +1,197 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Join Our Team | GDG on Campus GHRCEM</title>
+  <link rel="stylesheet" href="../assets.css">
+
+  <style>
+    .join-page {
+      min-height: 100vh;
+      padding: 50px 20px 80px;
+      background:
+        radial-gradient(circle at 10% 10%, #4285f415, transparent 30%),
+        radial-gradient(circle at 90% 20%, #34a85315, transparent 30%),
+        #f8faff;
+      color: #202124;
+    }
+
+    .join-nav {
+      max-width: 1100px;
+      margin: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .join-nav a {
+      color: #4285f4;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .join-card {
+      max-width: 680px;
+      margin: 65px auto 0;
+      padding: 42px;
+      background: white;
+      border-radius: 24px;
+      box-shadow: 0 15px 55px #20212412;
+    }
+
+    .join-label {
+      color: #4285f4;
+      font-weight: 700;
+      letter-spacing: 2px;
+      font-size: 12px;
+    }
+
+    .join-card h1 {
+      font-size: clamp(32px, 5vw, 48px);
+      margin: 14px 0;
+      letter-spacing: -1.5px;
+    }
+
+    .join-card p {
+      color: #5f6368;
+      line-height: 1.7;
+    }
+
+    .join-form {
+      margin-top: 30px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .join-form label {
+      font-weight: 600;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .join-form input,
+    .join-form select,
+    .join-form textarea {
+      width: 100%;
+      padding: 14px;
+      border: 1px solid #dadce0;
+      border-radius: 10px;
+      font: inherit;
+      outline: none;
+      background: white;
+    }
+
+    .join-form input:focus,
+    .join-form select:focus,
+    .join-form textarea:focus {
+      border-color: #4285f4;
+      box-shadow: 0 0 0 3px #4285f420;
+    }
+
+    .join-form button {
+      border: 0;
+      border-radius: 30px;
+      padding: 15px 24px;
+      background: #4285f4;
+      color: white;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .25s;
+    }
+
+    .join-form button:hover {
+      background: #2868d7;
+      transform: translateY(-2px);
+    }
+
+    .join-footer {
+      text-align: center;
+      margin-top: 25px;
+      font-size: 13px;
+      color: #80868b;
+    }
+
+    @media(max-width:600px) {
+      .join-card { padding: 26px 20px; margin-top: 40px; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="join-page">
+    <nav class="join-nav">
+      <strong>Google Developer Groups</strong>
+      <a href="../home_gdg_on_campus_ghrcem/index.html">← Back to Home</a>
+    </nav>
+
+    <section class="join-card">
+      <span class="join-label">BE PART OF SOMETHING BIGGER</span>
+
+      <h1>Build. Learn. Lead.</h1>
+
+      <p>
+        Have ideas, curiosity, and a passion for technology?
+        Join the GDG on Campus GHRCEM team and help create
+        experiences, communities, and opportunities.
+      </p>
+
+      <form class="join-form" id="joinTeamForm">
+        <div>
+          <label for="name">Full Name</label>
+          <input id="name" name="name" type="text"
+                 placeholder="Enter your name" required>
+        </div>
+
+        <div>
+          <label for="email">College Email</label>
+          <input id="email" name="email" type="email"
+                 placeholder="Enter your email" required>
+        </div>
+
+        <div>
+          <label for="year">Year of Study</label>
+          <select id="year" name="year" required>
+            <option value="">Select your year</option>
+            <option>First Year</option>
+            <option>Second Year</option>
+            <option>Third Year</option>
+            <option>Final Year</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="domain">Interested Domain</label>
+          <select id="domain" name="domain" required>
+            <option value="">Choose a domain</option>
+            <option>Technical</option>
+            <option>Design</option>
+            <option>Content & Social Media</option>
+            <option>Event Management</option>
+            <option>Marketing & Outreach</option>
+            <option>Community Management</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="reason">Why do you want to join us?</label>
+          <textarea id="reason" name="reason" rows="4"
+                    placeholder="Tell us a little about yourself..."
+                    required></textarea>
+        </div>
+
+        <button type="submit">Submit Application ↗</button>
+      </form>
+
+      <div class="join-footer">
+        GDG on Campus · GHRCEM
+      </div>
+    </section>
+  </main>
+
+  <script src="../app.js"></script>
+</body>
+</html>
