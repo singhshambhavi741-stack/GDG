@@ -102,6 +102,20 @@ class RegistrationResponse(BaseModel):
     message: str = "Registration submitted successfully."
 
 
+class RegistrationAdminItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    fullname: str
+    email: str
+    phone: str
+    department: str
+    year: str
+    interests: list[str]
+    reason: str
+    created_at: datetime
+
+
 class TeamApplicationCreate(BaseModel):
     name: TrimmedStr = Field(min_length=2, max_length=100)
     email: NormalizedEmail
@@ -120,3 +134,15 @@ class TeamApplicationResponse(BaseModel):
     domain: str
     created_at: datetime
     message: str = "Team application submitted successfully."
+
+
+class TeamApplicationAdminItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    email: str
+    year: str
+    domain: str
+    reason: str
+    created_at: datetime

@@ -1,7 +1,10 @@
 from contextlib import asynccontextmanager
+import os
 from pathlib import Path
+import secrets
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Security, status
+from fastapi.security import APIKeyHeader
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -10,13 +13,35 @@ from sqlalchemy.orm import Session
 from .database import Base, engine, get_db
 from .models import Registration, TeamApplication
 from .schemas import (
+    RegistrationAdminItem,
     RegistrationCreate,
     RegistrationResponse,
+    TeamApplicationAdminItem,
     TeamApplicationCreate,
     TeamApplicationResponse,
 )
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "GDG_on_Campus_GHRCEM"
+api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
+
+
+def require_admin_api_key(
+    provided_key: str | None = Security(api_key_header),
+) -> None:
+    """Validate X-API-Key against ADMIN_API_KEY using constant-time comparison."""
+    expected_key = os.getenv("ADMIN_API_KEY")
+    if not expected_key or not provided_key:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Unauthorized.",
+        )
+    if not secrets.compare_digest(
+        provided_key.encode("utf-8"), expected_key.encode("utf-8")
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Unauthorized.",
+        )
 
 
 @asynccontextmanager
@@ -113,6 +138,36 @@ def join_team(
         ) from exc
     db.refresh(record)
     return TeamApplicationResponse.model_validate(record)
+
+
+@app.get(
+    "/api/admin/registrations",
+    response_model=list[RegistrationAdminItem],
+    dependencies=[Depends(require_admin_api_key)],
+)
+def list_registrations(
+    db: Session = Depends(get_db),
+) -> list[RegistrationAdminItem]:
+    rows = db.scalars(
+        select(Registration).order_by(Registration.created_at.desc(), Registration.id.desc())
+    ).all()
+    return [RegistrationAdminItem.model_validate(row) for row in rows]
+
+
+@app.get(
+    "/api/admin/team-applications",
+    response_model=list[TeamApplicationAdminItem],
+    dependencies=[Depends(require_admin_api_key)],
+)
+def list_team_applications(
+    db: Session = Depends(get_db),
+) -> list[TeamApplicationAdminItem]:
+    rows = db.scalars(
+        select(TeamApplication).order_by(
+            TeamApplication.created_at.desc(), TeamApplication.id.desc()
+        )
+    ).all()
+    return [TeamApplicationAdminItem.model_validate(row) for row in rows]
 
 
 if FRONTEND_DIR.is_dir():
