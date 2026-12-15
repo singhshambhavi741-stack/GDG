@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin Dashboard | GDG on Campus GHRCEM</title>
+  <link rel="stylesheet" href="./assets.css">
+  <style>
+    .admin-main { padding: 42px 0 80px; }
+    .admin-auth-card {
+      max-width: 480px;
+      margin: 28px auto;
+      padding: 32px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      box-shadow: var(--shadow);
+    }
+    .admin-auth-card h1 { font-size: 32px; letter-spacing: -1.2px; margin: 12px 0 10px; }
+    .admin-auth-card p { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+    .admin-error {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #fcebea;
+      border: 1px solid #f5c2be;
+      color: #b3261e;
+      font-size: 13px;
+    }
+    .admin-error.show { display: block; }
+    .admin-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 24px;
+      padding: 18px 22px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--soft);
+    }
+    .admin-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .admin-search { width: min(100%, 360px); background: #fff; }
+    .admin-section {
+      margin-bottom: 28px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      box-shadow: 0 10px 30px rgba(60, 64, 67, .06);
+      overflow: hidden;
+    }
+    .admin-section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    .admin-section-head h2 { font-size: 22px; letter-spacing: -.5px; margin: 0 4px 0 0; }
+    .admin-count { color: var(--muted); font-size: 13px; font-weight: 600; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    .admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+    .admin-table th,
+    .admin-table td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    .admin-table th {
+      background: var(--soft);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .7px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .admin-table tbody tr:hover { background: #f8fbff; }
+    .admin-table td.reason-cell { min-width: 220px; max-width: 360px; white-space: pre-wrap; word-break: break-word; }
+    .admin-empty { padding: 28px 20px; text-align: center; color: var(--muted); font-size: 14px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="topline"></div>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="./home_gdg_on_campus_ghrcem/index.html">
+        <img class="brand-logo" src="./assets/google-developer-groups-logo.webp" alt="Google Developer Groups logo">
+        <span><span class="brandname">GDG on Campus</span><small>GHRCEM · Admin</small></span>
+      </a>
+      <div class="admin-toolbar-actions">
+        <button type="button" class="btn secondary hidden" id="refreshBtn">Refresh</button>
+        <button type="button" class="btn secondary hidden" id="lockBtn">Lock</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <div class="wrap">
+      <section id="authSection" class="admin-auth-card" aria-labelledby="authHeading">
+        <span class="pill">Restricted access</span>
+        <h1 id="authHeading">Admin Portal</h1>
+        <p>Enter the admin API key to view student registrations and team applications. The key stays in memory only and is cleared on reload or lock.</p>
+        <form id="adminAuthForm">
+          <div class="field">
+            <label for="apiKeyInput">Admin API Key</label>
+            <input id="apiKeyInput" name="apiKey" type="password" autocomplete="off" required placeholder="Enter X-API-Key">
+          </div>
+          <button type="submit" class="btn" id="unlockBtn">Unlock &amp; Load</button>
+          <div id="authError" class="admin-error" role="alert"></div>
+        </form>
+      </section>
+
+      <section id="dashboardSection" class="hidden" aria-label="Admin submissions dashboard">
+        <div class="admin-toolbar">
+          <div>
+            <span class="eyebrow">Submissions</span>
+            <h1 style="font-size:32px;letter-spacing:-1.2px;margin:6px 0 0">Registrations &amp; Team Applications</h1>
+          </div>
+          <div class="admin-toolbar-actions">
+            <input id="searchInput" class="search admin-search" type="search" placeholder="Search name, email, department, domain..." aria-label="Search submissions">
+            <button type="button" class="btn" id="downloadAllCsvBtn">Download CSV</button>
+          </div>
+        </div>
+        <div id="dashboardError" class="admin-error" role="alert" style="margin-bottom:20px"></div>
+
+        <section class="admin-section" aria-labelledby="regTableTitle">
+          <div class="admin-section-head">
+            <div>
+              <h2 id="regTableTitle">Registrations</h2>
+              <span id="regCount" class="admin-count"></span>
+            </div>
+            <button type="button" class="btn secondary" id="downloadRegCsvBtn">Download Registrations CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table class="admin-table" id="registrationsTable">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Full Name</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Department</th>
+                  <th>Year</th>
+                  <th>Interests</th>
+                  <th>Reason</th>
+                  <th>Created At</th>
+                </tr>
+              </thead>
+              <tbody id="registrationsBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="admin-section" aria-labelledby="teamTableTitle">
+          <div class="admin-section-head">
+            <div>
+              <h2 id="teamTableTitle">Team Applications</h2>
+              <span id="teamCount" class="admin-count"></span>
+            </div>
+            <button type="button" class="btn secondary" id="downloadTeamCsvBtn">Download Team Applications CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table class="admin-table" id="teamApplicationsTable">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Year</th>
+                  <th>Domain</th>
+                  <th>Reason</th>
+                  <th>Created At</th>
+                </tr>
+              </thead>
+              <tbody id="teamApplicationsBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      let currentApiKey = '';
+      let allRegistrations = [];
+      let allTeamApplications = [];
+
+      const authSection = document.getElementById('authSection');
+      const dashboardSection = document.getElementById('dashboardSection');
+      const adminAuthForm = document.getElementById('adminAuthForm');
+      const apiKeyInput = document.getElementById('apiKeyInput');
+      const unlockBtn = document.getElementById('unlockBtn');
+      const authError = document.getElementById('authError');
+      const dashboardError = document.getElementById('dashboardError');
+      const refreshBtn = document.getElementById('refreshBtn');
+      const lockBtn = document.getElementById('lockBtn');
+      const searchInput = document.getElementById('searchInput');
+      const registrationsBody = document.getElementById('registrationsBody');
+      const teamApplicationsBody = document.getElementById('teamApplicationsBody');
+      const regCount = document.getElementById('regCount');
+      const teamCount = document.getElementById('teamCount');
+      const downloadAllCsvBtn = document.getElementById('downloadAllCsvBtn');
+      const downloadRegCsvBtn = document.getElementById('downloadRegCsvBtn');
+      const downloadTeamCsvBtn = document.getElementById('downloadTeamCsvBtn');
+
+      function showError(el, message) {
+        if (!message) {
+          el.textContent = '';
+          el.classList.remove('show');
+          return;
+        }
+        el.textContent = message;
+        el.classList.add('show');
+      }
+
+      function formatTimestamp(value) {
+        if (!value) return '';
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return String(value);
+        return date.toLocaleString();
+      }
+
+      function sanitizeCsvCell(value) {
+        let text = value === null || value === undefined ? '' : String(value);
+        if (/^[=+\-@]/.test(text) || /^[\t\r ]+[=+\-@]/.test(text)) {
+          text = "'" + text;
+        }
+        if (/[",\r\n]/.test(text)) {
+          return '"' + text.replace(/"/g, '""') + '"';
+        }
+        return text;
+      }
+
+      function toCsv(headers, rows) {
+        const lines = [headers.map(sanitizeCsvCell).join(',')];
+        for (const row of rows) {
+          lines.push(row.map(sanitizeCsvCell).join(','));
+        }
+        return lines.join('\r\n');
+      }
+
+      function triggerCsvDownload(filename, csvContent) {
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function matchesQuery(values, query) {
+        if (!query) return true;
+        return values.some((val) => String(val ?? '').toLowerCase().includes(query));
+      }
+
+      function getFilteredData() {
+        const query = (searchInput.value || '').trim().toLowerCase();
+        const regs = allRegistrations.filter((item) =>
+          matchesQuery(
+            [
+              item.id,
+              item.fullname,
+              item.email,
+              item.phone,
+              item.department,
+              item.year,
+              Array.isArray(item.interests) ? item.interests.join(', ') : item.interests,
+              item.reason,
+              item.created_at,
+            ],
+            query
+          )
+        );
+        const teams = allTeamApplications.filter((item) =>
+          matchesQuery(
+            [
+              item.id,
+              item.name,
+              item.email,
+              item.year,
+              item.domain,
+              item.reason,
+              item.created_at,
+            ],
+            query
+          )
+        );
+        return { regs, teams };
+      }
+
+      function appendCell(tr, value, className) {
+        const td = document.createElement('td');
+        if (className) td.className = className;
+        td.textContent = value === null || value === undefined ? '' : String(value);
+        tr.appendChild(td);
+      }
+
+      function renderEmptyRow(tbody, colSpan, message) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = colSpan;
+        td.className = 'admin-empty';
+        td.textContent = message;
+        tr.appendChild(td);
+        tbody.replaceChildren(tr);
+      }
+
+      function renderTables() {
+        const { regs, teams } = getFilteredData();
+
+        regCount.textContent = `Showing ${regs.length} of ${allRegistrations.length}`;
+        if (!regs.length) {
+          renderEmptyRow(
+            registrationsBody,
+            9,
+            allRegistrations.length ? 'No matching registrations.' : 'No registrations yet.'
+          );
+        } else {
+          const frag = document.createDocumentFragment();
+          for (const item of regs) {
+            const tr = document.createElement('tr');
+            appendCell(tr, item.id);
+            appendCell(tr, item.fullname);
+            appendCell(tr, item.email);
+            appendCell(tr, item.phone);
+            appendCell(tr, item.department);
+            appendCell(tr, item.year);
+            appendCell(tr, Array.isArray(item.interests) ? item.interests.join(', ') : '');
+            appendCell(tr, item.reason, 'reason-cell');
+            appendCell(tr, formatTimestamp(item.created_at));
+            frag.appendChild(tr);
+          }
+          registrationsBody.replaceChildren(frag);
+        }
+
+        teamCount.textContent = `Showing ${teams.length} of ${allTeamApplications.length}`;
+        if (!teams.length) {
+          renderEmptyRow(
+            teamApplicationsBody,
+            7,
+            allTeamApplications.length ? 'No matching team applications.' : 'No team applications yet.'
+          );
+        } else {
+          const frag = document.createDocumentFragment();
+          for (const item of teams) {
+            const tr = document.createElement('tr');
+            appendCell(tr, item.id);
+            appendCell(tr, item.name);
+            appendCell(tr, item.email);
+            appendCell(tr, item.year);
+            appendCell(tr, item.domain);
+            appendCell(tr, item.reason, 'reason-cell');
+            appendCell(tr, formatTimestamp(item.created_at));
+            frag.appendChild(tr);
+          }
+          teamApplicationsBody.replaceChildren(frag);
+        }
+      }
+
+      function lockDashboard(errorMsg) {
+        currentApiKey = '';
+        allRegistrations = [];
+        allTeamApplications = [];
+        apiKeyInput.value = '';
+        searchInput.value = '';
+        registrationsBody.replaceChildren();
+        teamApplicationsBody.replaceChildren();
+        dashboardSection.classList.add('hidden');
+        refreshBtn.classList.add('hidden');
+        lockBtn.classList.add('hidden');
+        authSection.classList.remove('hidden');
+        showError(dashboardError, '');
+        showError(authError, errorMsg || '');
+      }
+
+      async function fetchAdminData(apiKey) {
+        const headers = { 'X-API-Key': apiKey };
+        const [regRes, teamRes] = await Promise.all([
+          fetch('/api/admin/registrations', { headers }),
+          fetch('/api/admin/team-applications', { headers }),
+        ]);
+
+        if (regRes.status === 401 || teamRes.status === 401 || regRes.status === 403 || teamRes.status === 403) {
+          throw new Error('UNAUTHORIZED');
+        }
+        if (!regRes.ok || !teamRes.ok) {
+          throw new Error('SERVER_ERROR');
+        }
+
+        const [regs, teams] = await Promise.all([regRes.json(), teamRes.json()]);
+        return { regs, teams };
+      }
+
+      async function loadWithKey(apiKey) {
+        showError(authError, '');
+        showError(dashboardError, '');
+        unlockBtn.disabled = true;
+        refreshBtn.disabled = true;
+        const prevUnlockText = unlockBtn.textContent;
+        unlockBtn.textContent = 'Loading...';
+
+        try {
+          const { regs, teams } = await fetchAdminData(apiKey);
+          currentApiKey = apiKey;
+          allRegistrations = Array.isArray(regs) ? regs : [];
+          allTeamApplications = Array.isArray(teams) ? teams : [];
+          apiKeyInput.value = '';
+          authSection.classList.add('hidden');
+          dashboardSection.classList.remove('hidden');
+          refreshBtn.classList.remove('hidden');
+          lockBtn.classList.remove('hidden');
+          renderTables();
+        } catch (err) {
+          if (err && err.message === 'UNAUTHORIZED') {
+            lockDashboard('Invalid API key or ADMIN_API_KEY is not configured on the server.');
+          } else if (!dashboardSection.classList.contains('hidden')) {
+            showError(dashboardError, 'Failed to refresh records from the server. Please try again.');
+          } else {
+            showError(authError, 'Unable to reach the admin API. Please try again.');
+          }
+        } finally {
+          unlockBtn.disabled = false;
+          refreshBtn.disabled = false;
+          unlockBtn.textContent = prevUnlockText;
+        }
+      }
+
+      adminAuthForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const key = apiKeyInput.value;
+        if (!key) {
+          showError(authError, 'Please enter the admin API key.');
+          return;
+        }
+        loadWithKey(key);
+      });
+
+      refreshBtn.addEventListener('click', () => {
+        if (currentApiKey) loadWithKey(currentApiKey);
+      });
+
+      lockBtn.addEventListener('click', () => {
+        lockDashboard('');
+      });
+
+      searchInput.addEventListener('input', renderTables);
+
+      downloadRegCsvBtn.addEventListener('click', () => {
+        const { regs } = getFilteredData();
+        const headers = ['ID', 'Full Name', 'Email', 'Phone', 'Department', 'Year', 'Interests', 'Reason', 'Created At'];
+        const rows = regs.map((r) => [
+          r.id,
+          r.fullname,
+          r.email,
+          r.phone,
+          r.department,
+          r.year,
+          Array.isArray(r.interests) ? r.interests.join('; ') : '',
+          r.reason,
+          r.created_at,
+        ]);
+        triggerCsvDownload('gdg-registrations.csv', toCsv(headers, rows));
+      });
+
+      downloadTeamCsvBtn.addEventListener('click', () => {
+        const { teams } = getFilteredData();
+        const headers = ['ID', 'Name', 'Email', 'Year', 'Domain', 'Reason', 'Created At'];
+        const rows = teams.map((t) => [
+          t.id,
+          t.name,
+          t.email,
+          t.year,
+          t.domain,
+          t.reason,
+          t.created_at,
+        ]);
+        triggerCsvDownload('gdg-team-applications.csv', toCsv(headers, rows));
+      });
+
+      downloadAllCsvBtn.addEventListener('click', () => {
+        const { regs, teams } = getFilteredData();
+        const headers = [
+          'Type',
+          'ID',
+          'Name',
+          'Email',
+          'Phone',
+          'Department',
+          'Year',
+          'Interests',
+          'Domain',
+          'Reason',
+          'Created At',
+        ];
+        const rows = [
+          ...regs.map((r) => [
+            'Registration',
+            r.id,
+            r.fullname,
+            r.email,
+            r.phone,
+            r.department,
+            r.year,
+            Array.isArray(r.interests) ? r.interests.join('; ') : '',
+            '',
+            r.reason,
+            r.created_at,
+          ]),
+          ...teams.map((t) => [
+            'Team Application',
+            t.id,
+            t.name,
+            t.email,
+            '',
+            '',
+            t.year,
+            '',
+            t.domain,
+            t.reason,
+            t.created_at,
+          ]),
+        ];
+        triggerCsvDownload('gdg-submissions.csv', toCsv(headers, rows));
+      });
+    })();
+  </script>
+</body>
+</html>

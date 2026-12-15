@@ -135,3 +135,10 @@ List all core team applications ordered newest first.
 - **Responses**:
   - `200 OK`: JSON array of team application records (`id`, `name`, `email`, `year`, `domain`, `reason`, `created_at`)
   - `401 Unauthorized`: missing/invalid key or `ADMIN_API_KEY` not configured
+
+---
+
+### Admin UI (`/admin.html`)
+
+- Available directly at `/admin.html` (intentionally omitted from public navigation).
+- Prompts for `ADMIN_API_KEY` in memory only (never stored in `localStorage`), fetches both admin endpoints, supports live search across both tables, renders all values with `textContent`, and exports CSV files with formula-injection protection (`=`, `+`, `-`, `@` prefixed with `'`).
