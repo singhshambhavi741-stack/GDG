@@ -20,6 +20,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  }));
  document.querySelectorAll('[data-filter]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-filter]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');const label=document.querySelector('#event-filter-label');if(label)label.textContent=btn.dataset.filter==='all'?'All categories':btn.dataset.filter+' events';}));
  const formatApiError=(res,data,duplicateFallback)=>{
+  if(res.status===429){
+   return (data&&typeof data.detail==='string'&&data.detail)||'Too many requests. Please wait a moment and try again.';
+  }
   if(res.status===409){
    return (data&&typeof data.detail==='string'&&data.detail)||duplicateFallback;
   }
@@ -64,7 +67,8 @@ document.addEventListener('DOMContentLoaded',()=>{
     department:form.querySelector('[name="department"]')?.value||'',
     year:form.querySelector('[name="year"]')?.value||'',
     interests,
-    reason:(form.querySelector('[name="reason"]')?.value||'').trim()
+    reason:(form.querySelector('[name="reason"]')?.value||'').trim(),
+    website:(form.querySelector('[name="website"]')?.value||'').trim()
    };
    const submitBtn=form.querySelector('button[type="submit"]');
    const originalLabel=submitBtn?submitBtn.textContent:'';
@@ -121,7 +125,8 @@ document.addEventListener('DOMContentLoaded',()=>{
     email:(joinForm.querySelector('[name="email"]')?.value||'').trim(),
     year:joinForm.querySelector('[name="year"]')?.value||'',
     domain:joinForm.querySelector('[name="domain"]')?.value||'',
-    reason:(joinForm.querySelector('[name="reason"]')?.value||'').trim()
+    reason:(joinForm.querySelector('[name="reason"]')?.value||'').trim(),
+    website:(joinForm.querySelector('[name="website"]')?.value||'').trim()
    };
    const submitBtn=joinForm.querySelector('button[type="submit"]');
    const originalLabel=submitBtn?submitBtn.textContent:'';

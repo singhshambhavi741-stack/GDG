@@ -4,15 +4,18 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 import pytest
 from sqlalchemy import create_engine
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.database import Base, get_db
-from backend.main import app
+from backend.main import app, rate_limiter
+from backend.security import parse_allowed_origins
 
 
 @pytest.fixture()
 def client(tmp_path: Path) -> Generator[TestClient, None, None]:
     """Provide a FastAPI TestClient backed by an isolated temporary SQLite database."""
+    rate_limiter.reset()
     db_file = tmp_path / "test_gdg.db"
     test_engine = create_engine(
         f"sqlite:///{db_file.as_posix()}",
@@ -36,6 +39,7 @@ def client(tmp_path: Path) -> Generator[TestClient, None, None]:
             yield test_client
     finally:
         app.dependency_overrides.clear()
+        rate_limiter.reset()
         test_engine.dispose()
 
 
@@ -202,3 +206,125 @@ def test_admin_endpoints_deny_missing_or_wrong_api_key(
 
     assert client.get(endpoint).status_code == 401
     assert client.get(endpoint, headers={"X-API-Key": "wrong-key"}).status_code == 401
+
+
+def test_register_honeypot_silently_rejects(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ADMIN_API_KEY", "secret-key")
+    res = client.post(
+        "/api/register",
+        json=valid_registration_payload(website="https://spam.example.com"),
+    )
+    assert res.status_code == 201
+    assert res.json()["id"] == 0
+
+    admin_res = client.get(
+        "/api/admin/registrations",
+        headers={"X-API-Key": "secret-key"},
+    )
+    assert admin_res.status_code == 200
+    assert admin_res.json() == []
+
+
+def test_join_team_honeypot_silently_rejects(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ADMIN_API_KEY", "secret-key")
+    res = client.post(
+        "/api/join-team",
+        json=valid_team_payload(website="http://bot-link.example"),
+    )
+    assert res.status_code == 201
+    assert res.json()["id"] == 0
+
+    admin_res = client.get(
+        "/api/admin/team-applications",
+        headers={"X-API-Key": "secret-key"},
+    )
+    assert admin_res.status_code == 200
+    assert admin_res.json() == []
+
+
+def test_rate_limit_register_per_ip(client: TestClient) -> None:
+    for i in range(5):
+        res = client.post(
+            "/api/register",
+            json=valid_registration_payload(email=f"user{i}@example.com"),
+        )
+        assert res.status_code == 201
+
+    limited = client.post(
+        "/api/register",
+        json=valid_registration_payload(email="user5@example.com"),
+    )
+    assert limited.status_code == 429
+    assert "Retry-After" in limited.headers
+    assert limited.json() == {"detail": "Too many requests. Please try again later."}
+
+
+def test_rate_limit_join_team_per_ip(client: TestClient) -> None:
+    for i in range(5):
+        res = client.post(
+            "/api/join-team",
+            json=valid_team_payload(email=f"team{i}@example.com"),
+        )
+        assert res.status_code == 201
+
+    limited = client.post(
+        "/api/join-team",
+        json=valid_team_payload(email="team5@example.com"),
+    )
+    assert limited.status_code == 429
+    assert "Retry-After" in limited.headers
+    assert limited.json() == {"detail": "Too many requests. Please try again later."}
+
+
+def test_request_body_size_limit(client: TestClient) -> None:
+    oversized_reason = "x" * (20 * 1024)
+    res = client.post(
+        "/api/register",
+        json=valid_registration_payload(reason=oversized_reason),
+    )
+    assert res.status_code == 413
+    assert res.json() == {"detail": "Request body too large."}
+    assert res.headers["x-content-type-options"] == "nosniff"
+    assert res.headers["x-frame-options"] == "DENY"
+
+
+def test_security_headers_present(client: TestClient) -> None:
+    res = client.get("/api/health")
+    assert res.status_code == 200
+    assert res.headers["x-content-type-options"] == "nosniff"
+    assert res.headers["x-frame-options"] == "DENY"
+    assert res.headers["referrer-policy"] == "strict-origin-when-cross-origin"
+
+
+def test_parse_allowed_origins_filters_empty_and_wildcard() -> None:
+    assert parse_allowed_origins("") == []
+    assert parse_allowed_origins("*") == []
+    assert parse_allowed_origins(" https://gdg.example.com/ , *, http://localhost:8000 ") == [
+        "https://gdg.example.com",
+        "http://localhost:8000",
+    ]
+
+
+def test_database_error_does_not_leak_details(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ADMIN_API_KEY", "secret-key")
+
+    def broken_db():
+        raise SQLAlchemyError("sqlite3.OperationalError: secret table path /var/db")
+        yield  # pragma: no cover
+
+    app.dependency_overrides[get_db] = broken_db
+    with TestClient(app, raise_server_exceptions=False) as err_client:
+        res = err_client.get(
+            "/api/admin/registrations",
+            headers={"X-API-Key": "secret-key"},
+        )
+    assert res.status_code == 500
+    assert res.json() == {"detail": "Internal server error."}
+    assert "sqlite3" not in res.text
+    assert "OperationalError" not in res.text

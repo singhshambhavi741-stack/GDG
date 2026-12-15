@@ -30,12 +30,25 @@ Create a `.env` file at the repository root or inside `backend/` (both `.env` an
 | --- | --- | --- | --- |
 | `ADMIN_API_KEY` | For admin endpoints | *(unset)* | Secret key required in the `X-API-Key` header for `/api/admin/*`. Access is denied if unset or empty. |
 | `DATABASE_URL` | No | `sqlite:///.../backend/gdg_ghrcem.db` | SQLAlchemy database connection URL. |
+| `ALLOWED_ORIGINS` | No | *(empty — cross-origin blocked)* | Comma-separated list of allowed CORS origins (wildcards `*` are ignored). |
+| `RATE_LIMIT_MAX_REQUESTS` | No | `5` | Maximum `POST` requests per IP per window on `/api/register` and `/api/join-team`. |
+| `RATE_LIMIT_WINDOW_SECONDS` | No | `60` | Sliding window duration in seconds for per-IP rate limiting. |
+| `MAX_REQUEST_BODY_BYTES` | No | `16384` | Maximum request payload size in bytes (`413` if exceeded). |
 
 Example `.env`:
 
 ```env
 ADMIN_API_KEY=change-this-to-a-strong-random-secret
 ```
+
+## Security Hardening
+
+- **Rate limiting**: `POST /api/register` and `POST /api/join-team` are rate-limited per client IP (default `5` requests per `60` seconds; returns `429` with `Retry-After`).
+- **Honeypot**: Both forms include a visually hidden `website` input; submissions with a non-empty value are silently accepted (`201`) without writing to the database.
+- **Body size limit**: Requests exceeding `MAX_REQUEST_BODY_BYTES` (default 16 KB) are rejected with `413`.
+- **CORS**: Restricted strictly to origins listed in `ALLOWED_ORIGINS` (cross-origin requests disallowed by default).
+- **Security headers**: Sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: strict-origin-when-cross-origin` on all responses.
+- **Safe errors**: Unhandled and SQLAlchemy exceptions log server-side and return a generic `500` `{"detail": "Internal server error."}` without stack traces or DB internals.
 
 ## Run the Server
 

@@ -11,6 +11,14 @@ def strip_if_str(value: object) -> object:
     return value
 
 
+def normalize_honeypot(value: object) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return value.strip()
+    return str(value).strip()
+
+
 def validate_and_normalize_email(value: str) -> str:
     normalized = value.lower()
     if len(normalized) > 254:
@@ -72,6 +80,7 @@ class RegistrationCreate(BaseModel):
     year: Annotated[YearOption, BeforeValidator(strip_if_str)]
     interests: list[Annotated[InterestOption, BeforeValidator(strip_if_str)]]
     reason: TrimmedStr = Field(min_length=10, max_length=2000)
+    website: Annotated[str, BeforeValidator(normalize_honeypot)] = ""
 
     @field_validator("phone")
     @classmethod
@@ -122,6 +131,7 @@ class TeamApplicationCreate(BaseModel):
     year: Annotated[YearOption, BeforeValidator(strip_if_str)]
     domain: Annotated[DomainOption, BeforeValidator(strip_if_str)]
     reason: TrimmedStr = Field(min_length=10, max_length=2000)
+    website: Annotated[str, BeforeValidator(normalize_honeypot)] = ""
 
 
 class TeamApplicationResponse(BaseModel):
