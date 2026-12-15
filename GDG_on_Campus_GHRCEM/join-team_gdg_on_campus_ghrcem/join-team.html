@@ -179,11 +179,13 @@
         <div>
           <label for="reason">Why do you want to join us?</label>
           <textarea id="reason" name="reason" rows="4"
+                    minlength="10" maxlength="2000"
                     placeholder="Tell us a little about yourself..."
                     required></textarea>
         </div>
 
         <button type="submit">Submit Application ↗</button>
+        <div id="join-team-feedback" role="status" aria-live="polite" style="display:none;padding:14px 16px;border-radius:12px;font-size:14px;line-height:1.5"></div>
       </form>
 
       <div class="join-footer">
